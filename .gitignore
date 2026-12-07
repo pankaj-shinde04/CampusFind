@@ -20,6 +20,9 @@ logs/
 *.log
 npm-debug.log*
 
+# Uploaded local fallback images
+backend/uploads/
+
 # OS & Editor files
 .DS_Store
 Thumbs.db
