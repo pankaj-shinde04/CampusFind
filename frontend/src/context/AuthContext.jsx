@@ -10,6 +10,19 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    function handleUnauthorized() {
+      localStorage.removeItem(TOKEN_KEY)
+      setToken('')
+      setUser(null)
+    }
+
+    window.addEventListener('campusfind:unauthorized', handleUnauthorized)
+    return () => {
+      window.removeEventListener('campusfind:unauthorized', handleUnauthorized)
+    }
+  }, [])
+
+  useEffect(() => {
     let active = true
 
     async function hydrateUser() {

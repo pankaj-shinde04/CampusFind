@@ -12,7 +12,7 @@ const STEPS = [
   {
     step: '03',
     title: 'Accept & Chat',
-    description: 'Both students accept to open a private 2-hour chat.',
+    description: 'Both students accept to open a private chat.',
   },
   {
     step: '04',

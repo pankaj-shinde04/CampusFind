@@ -1,59 +1,43 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
+import { apiRequest } from './apiClient'
 
-function getAuthHeaders(token) {
-  return token ? { Authorization: `Bearer ${token}` } : {}
+export function createItemReport(mode, formData, token) {
+  return apiRequest(`/items/${mode}`, {
+    method: 'POST',
+    token,
+    body: formData,
+    isFormData: true,
+    fallbackError: 'Could not submit item report.',
+  })
 }
 
-async function handleJsonResponse(response, fallbackMessage) {
-  const data = await response.json().catch(() => ({}))
-  if (!response.ok) {
-    throw new Error(data.message || fallbackMessage)
-  }
-  return data
+export function fetchMyItems(token) {
+  return apiRequest('/items/my', {
+    token,
+    fallbackError: 'Could not load your reported items.',
+  })
 }
 
-export async function createItemReport(mode, formData, token) {
-  let response
-  try {
-    response = await fetch(`${API_BASE_URL}/items/${mode}`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: getAuthHeaders(token),
-      body: formData,
-    })
-  } catch {
-    throw new Error('Cannot connect to server. Make sure the backend is running.')
-  }
-
-  return handleJsonResponse(response, 'Could not submit item report.')
+export function fetchMyItemById(itemId, token) {
+  return apiRequest(`/items/${itemId}`, {
+    token,
+    fallbackError: 'Could not load item details.',
+  })
 }
 
-export async function fetchMyItems(token) {
-  let response
-  try {
-    response = await fetch(`${API_BASE_URL}/items/my`, {
-      method: 'GET',
-      credentials: 'include',
-      headers: getAuthHeaders(token),
-    })
-  } catch {
-    throw new Error('Cannot connect to server. Make sure the backend is running.')
-  }
-
-  return handleJsonResponse(response, 'Could not load your reported items.')
+export function updateItemReport(itemId, formData, token) {
+  return apiRequest(`/items/${itemId}`, {
+    method: 'PUT',
+    token,
+    body: formData,
+    isFormData: true,
+    fallbackError: 'Could not update item report.',
+  })
 }
 
-export async function deleteMyItem(itemId, token) {
-  let response
-  try {
-    response = await fetch(`${API_BASE_URL}/items/${itemId}`, {
-      method: 'DELETE',
-      credentials: 'include',
-      headers: getAuthHeaders(token),
-    })
-  } catch {
-    throw new Error('Cannot connect to server. Make sure the backend is running.')
-  }
-
-  return handleJsonResponse(response, 'Could not delete item report.')
+export function deleteMyItem(itemId, token) {
+  return apiRequest(`/items/${itemId}`, {
+    method: 'DELETE',
+    token,
+    fallbackError: 'Could not delete item report.',
+  })
 }

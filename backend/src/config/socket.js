@@ -1,4 +1,5 @@
 import { Server } from 'socket.io'
+import Match from '../models/Match.js'
 import User from '../models/User.js'
 import { parseCookieToken, verifyAuthToken } from '../utils/jwt.js'
 
@@ -39,6 +40,27 @@ export function initSocket(httpServer) {
     if (socket.userId) {
       socket.join(`user:${socket.userId}`)
     }
+
+    socket.on('chat:join', async (matchId) => {
+      if (!matchId || !socket.userId) return
+      try {
+        const match = await Match.findById(matchId).select('lostUser foundUser status')
+        if (!match) return
+        const isParticipant =
+          match.lostUser.toString() === socket.userId ||
+          match.foundUser.toString() === socket.userId
+
+        if (isParticipant && match.status === 'accepted') {
+          socket.join(`match:${matchId}`)
+        }
+      } catch {
+        // Ignore invalid matchId
+      }
+    })
+
+    socket.on('chat:leave', (matchId) => {
+      if (matchId) socket.leave(`match:${matchId}`)
+    })
   })
 
   return ioInstance
@@ -47,4 +69,9 @@ export function initSocket(httpServer) {
 export function emitToUser(userId, eventName, payload) {
   if (!ioInstance || !userId) return
   ioInstance.to(`user:${userId.toString()}`).emit(eventName, payload)
+}
+
+export function emitToMatch(matchId, eventName, payload) {
+  if (!ioInstance || !matchId) return
+  ioInstance.to(`match:${matchId.toString()}`).emit(eventName, payload)
 }

@@ -23,9 +23,10 @@ function sendAuthResponse(res, statusCode, user) {
  */
 export async function registerUser(req, res, next) {
   try {
-    const name = req.body.name?.trim()
-    const email = req.body.email?.trim().toLowerCase()
-    const password = req.body.password
+    const body = req.body || {}
+    const name = body.name?.trim()
+    const email = body.email?.trim().toLowerCase()
+    const password = body.password
 
     if (!name || !email || !password) {
       return res.status(400).json({ message: 'Name, email, and password are required.' })
@@ -55,8 +56,9 @@ export async function registerUser(req, res, next) {
  */
 export async function loginUser(req, res, next) {
   try {
-    const email = req.body.email?.trim().toLowerCase()
-    const password = req.body.password
+    const body = req.body || {}
+    const email = body.email?.trim().toLowerCase()
+    const password = body.password
 
     if (!email || !password) {
       return res.status(400).json({ message: 'Email and password are required.' })

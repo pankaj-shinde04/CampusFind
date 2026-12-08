@@ -1,7 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/useAuth'
-import { createItemReport } from '../services/itemService'
+import { createItemReport, updateItemReport } from '../services/itemService'
+import Navbar from './Navbar'
+
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024
+const ALLOWED_IMAGE_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+])
 
 const CATEGORIES = [
   'ID Card',
@@ -16,32 +25,45 @@ const CATEGORIES = [
   'Other',
 ]
 
-export default function ItemReportForm({ mode }) {
-  const isFound = mode === 'found'
+function formatDateInput(value) {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  return date.toISOString().slice(0, 10)
+}
+
+export default function ItemReportForm({ mode, initialItem = null }) {
+  const isEditing = Boolean(initialItem)
+  const effectiveMode = initialItem?.reportType || mode
+  const isFound = effectiveMode === 'found'
   const navigate = useNavigate()
   const { token } = useAuth()
 
-  const [form, setForm] = useState({
-    itemName: '',
-    category: '',
-    color: '',
-    brand: '',
-    visibleCharacteristics: '',
-    description: '',
-    location: '',
-    itemDate: '',
-    approximateTime: '',
-  })
+  const [form, setForm] = useState(() => ({
+    itemName: initialItem?.itemName || '',
+    category: initialItem?.category || '',
+    color: initialItem?.color || '',
+    brand: initialItem?.brand || '',
+    visibleCharacteristics: initialItem?.visibleCharacteristics || '',
+    description: initialItem?.description || '',
+    location: initialItem?.location || '',
+    itemDate: formatDateInput(initialItem?.itemDate),
+    approximateTime: initialItem?.approximateTime || '',
+  }))
   const [imageFile, setImageFile] = useState(null)
-  const [previewUrl, setPreviewUrl] = useState('')
+  const [objectUrl, setObjectUrl] = useState('')
+  const [removeExistingImage, setRemoveExistingImage] = useState(false)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
     return () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl)
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
-  }, [previewUrl])
+  }, [objectUrl])
+
+  const previewUrl =
+    objectUrl || (!removeExistingImage && initialItem?.imageUrl ? initialItem.imageUrl : '')
 
   function updateField(field) {
     return (event) => {
@@ -51,13 +73,36 @@ export default function ItemReportForm({ mode }) {
 
   function handleFileChange(event) {
     const file = event.target.files?.[0] || null
+    if (!file) {
+      setImageFile(null)
+      setObjectUrl('')
+      return
+    }
+
+    if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+      setError('Only JPG, PNG, WEBP, or GIF images are allowed.')
+      event.target.value = ''
+      return
+    }
+
+    if (file.size > MAX_IMAGE_BYTES) {
+      setError('Image size must be 5 MB or less.')
+      event.target.value = ''
+      return
+    }
+
+    setError('')
     setImageFile(file)
-    setPreviewUrl(file ? URL.createObjectURL(file) : '')
+    setObjectUrl(URL.createObjectURL(file))
+    setRemoveExistingImage(false)
   }
 
   function clearImage() {
     setImageFile(null)
-    setPreviewUrl('')
+    setObjectUrl('')
+    if (initialItem?.imageUrl) {
+      setRemoveExistingImage(true)
+    }
   }
 
   async function handleSubmit(event) {
@@ -75,7 +120,8 @@ export default function ItemReportForm({ mode }) {
       return
     }
 
-    if (isFound && !imageFile) {
+    const hasPhoto = Boolean(imageFile || (!removeExistingImage && initialItem?.imageUrl))
+    if (isFound && !hasPhoto) {
       setError('Please upload a photo of the found item.')
       return
     }
@@ -97,11 +143,17 @@ export default function ItemReportForm({ mode }) {
 
     if (imageFile) {
       payload.append('image', imageFile)
+    } else if (isEditing && removeExistingImage) {
+      payload.append('removeImage', 'true')
     }
 
     setSubmitting(true)
     try {
-      await createItemReport(mode, payload, token)
+      if (isEditing) {
+        await updateItemReport(initialItem._id, payload, token)
+      } else {
+        await createItemReport(effectiveMode, payload, token)
+      }
       navigate('/dashboard', { replace: true })
     } catch (err) {
       setError(err.message)
@@ -111,8 +163,10 @@ export default function ItemReportForm({ mode }) {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 px-6 py-10 text-gray-900 sm:px-10">
-      <div className="mx-auto max-w-2xl">
+    <div className="flex min-h-screen flex-col bg-gray-50 text-gray-900">
+      <Navbar />
+
+      <main className="mx-auto w-full max-w-2xl flex-1 px-6 py-10 sm:px-10">
         <div className="mb-6 flex items-center justify-between">
           <Link
             to="/dashboard"
@@ -133,12 +187,20 @@ export default function ItemReportForm({ mode }) {
 
         <div className="rounded-lg border border-gray-200 bg-white p-7 sm:p-9">
           <h1 className="text-3xl font-bold tracking-tight text-gray-900">
-            {isFound ? 'Report Found Item' : 'Report Lost Item'}
+            {isEditing
+              ? isFound
+                ? 'Edit Found Item'
+                : 'Edit Lost Item'
+              : isFound
+                ? 'Report Found Item'
+                : 'Report Lost Item'}
           </h1>
           <p className="mt-2 text-base text-gray-600">
-            {isFound
-              ? 'Add a clear photo and details so the owner can find it.'
-              : 'Describe what you lost. You can submit without a photo.'}
+            {isEditing
+              ? 'Update your report details. Matches will refresh automatically.'
+              : isFound
+                ? 'Add a clear photo and details so the owner can find it.'
+                : 'Describe what you lost. You can submit without a photo.'}
           </p>
 
           {error && (
@@ -319,15 +381,17 @@ export default function ItemReportForm({ mode }) {
                   <img
                     src={previewUrl}
                     alt="Selected item preview"
-                    className="h-28 w-28 rounded-md border border-gray-200 object-cover"
+                    className="h-32 w-32 rounded-md border border-gray-200 bg-white object-contain p-1"
                   />
-                  <button
-                    type="button"
-                    onClick={clearImage}
-                    className="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                  >
-                    Remove Photo
-                  </button>
+                  {(!isFound || imageFile) && (
+                    <button
+                      type="button"
+                      onClick={clearImage}
+                      className="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                    >
+                      Remove Photo
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -339,10 +403,12 @@ export default function ItemReportForm({ mode }) {
                 className="rounded-md bg-blue-900 px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {submitting
-                  ? 'Submitting...'
-                  : isFound
-                    ? 'Submit Found Report'
-                    : 'Submit Lost Report'}
+                  ? 'Saving...'
+                  : isEditing
+                    ? 'Save Changes'
+                    : isFound
+                      ? 'Submit Found Report'
+                      : 'Submit Lost Report'}
               </button>
               <Link
                 to="/dashboard"
@@ -353,7 +419,7 @@ export default function ItemReportForm({ mode }) {
             </div>
           </form>
         </div>
-      </div>
+      </main>
     </div>
   )
 }

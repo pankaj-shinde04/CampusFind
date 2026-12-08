@@ -14,7 +14,7 @@ export default function HeroSection() {
           </h1>
 
           <p className="mt-5 max-w-2xl text-lg leading-relaxed text-gray-600 sm:text-xl">
-            Report lost or found items on campus. Match by photo or text, chat for 2 hours,
+            Report lost or found items on campus. Match by photo or text, chat privately,
             and confirm return with a QR code.
           </p>
 

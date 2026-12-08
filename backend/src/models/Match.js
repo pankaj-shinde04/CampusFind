@@ -55,6 +55,42 @@ const matchSchema = new mongoose.Schema(
       default: 'pending',
       index: true,
     },
+    handover: {
+      qrVerified: {
+        type: Boolean,
+        default: false,
+      },
+      qrVerifiedAt: {
+        type: Date,
+        default: null,
+      },
+      scannedBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+        default: null,
+      },
+      activeQrHash: {
+        type: String,
+        default: '',
+        select: false,
+      },
+      qrExpiresAt: {
+        type: Date,
+        default: null,
+      },
+      lostConfirmed: {
+        type: Boolean,
+        default: false,
+      },
+      foundConfirmed: {
+        type: Boolean,
+        default: false,
+      },
+      completedAt: {
+        type: Date,
+        default: null,
+      },
+    },
   },
   {
     timestamps: true,

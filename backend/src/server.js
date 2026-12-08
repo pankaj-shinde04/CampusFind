@@ -1,10 +1,19 @@
 import 'dotenv/config'
+import mongoose from 'mongoose'
 import http from 'node:http'
 import app from './app.js'
 import { connectDB } from './config/db.js'
 import { initSocket } from './config/socket.js'
 
 const PORT = process.env.PORT || 5000
+
+mongoose.connection.on('error', (error) => {
+  console.error('MongoDB connection error:', error.message)
+})
+
+process.on('unhandledRejection', (reason) => {
+  console.error('Unhandled promise rejection:', reason)
+})
 
 async function startServer() {
   if (!process.env.JWT_SECRET?.trim()) {

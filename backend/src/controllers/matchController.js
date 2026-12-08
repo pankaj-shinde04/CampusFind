@@ -3,7 +3,7 @@ import Item from '../models/Item.js'
 import Match from '../models/Match.js'
 import Notification from '../models/Notification.js'
 
-function serializeMatch(match, currentUserId) {
+export function serializeMatch(match, currentUserId) {
   const isLostOwner = match.lostUser._id.toString() === currentUserId
   return {
     id: match._id,
@@ -17,6 +17,14 @@ function serializeMatch(match, currentUserId) {
     otherUserName: isLostOwner ? match.foundUser.name : match.lostUser.name,
     lostItem: match.lostItem,
     foundItem: match.foundItem,
+    handover: {
+      qrVerified: Boolean(match.handover?.qrVerified),
+      qrVerifiedAt: match.handover?.qrVerifiedAt || null,
+      qrExpiresAt: match.handover?.qrExpiresAt || null,
+      lostConfirmed: Boolean(match.handover?.lostConfirmed),
+      foundConfirmed: Boolean(match.handover?.foundConfirmed),
+      completedAt: match.handover?.completedAt || null,
+    },
     createdAt: match.createdAt,
   }
 }
@@ -45,7 +53,7 @@ export async function getMyMatches(req, res, next) {
 
 export async function respondToMatch(req, res, next) {
   try {
-    const { decision } = req.body
+    const { decision } = req.body || {}
     if (decision !== 'accepted' && decision !== 'rejected') {
       return res.status(400).json({ message: 'Decision must be accepted or rejected.' })
     }
@@ -66,6 +74,12 @@ export async function respondToMatch(req, res, next) {
 
     if (!isLostUser && !isFoundUser) {
       return res.status(403).json({ message: 'You are not authorized to respond to this match.' })
+    }
+
+    if (isFoundUser && decision === 'accepted' && match.lostUserDecision !== 'accepted') {
+      return res.status(400).json({
+        message: 'Waiting for the lost-item owner to accept this match first.',
+      })
     }
 
     if (isLostUser) {
@@ -101,12 +115,21 @@ export async function respondToMatch(req, res, next) {
         item: relatedItemId,
         title:
           match.status === 'accepted'
-            ? 'Match accepted by both students'
-            : 'Other student accepted the match',
+            ? 'Match accepted — chat is now open'
+            : 'Owner accepted the match request',
         message:
           match.status === 'accepted'
-            ? `Both students accepted the match for "${match.lostItem.itemName}".`
-            : `${req.user.name} accepted the match for "${match.lostItem.itemName}". Waiting for your response.`,
+            ? `Both students accepted the match for "${match.lostItem.itemName}". You can now chat to arrange handover.`
+            : `${req.user.name} confirmed "${match.lostItem.itemName}" matches your found "${match.foundItem.itemName}". Accept to open chat.`,
+      })
+      emitToUser(otherUserId, 'notification:new', { notification: notif })
+    } else if (decision === 'rejected') {
+      const notif = await Notification.create({
+        user: otherUserId,
+        match: match._id,
+        item: relatedItemId,
+        title: 'Match request declined',
+        message: `${req.user.name} declined the match for "${match.lostItem.itemName}".`,
       })
       emitToUser(otherUserId, 'notification:new', { notification: notif })
     }

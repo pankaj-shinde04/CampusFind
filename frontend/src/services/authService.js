@@ -1,47 +1,35 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
-
-async function authRequest(endpoint, options = {}) {
-  let response
-  try {
-    response = await fetch(`${API_BASE_URL}/auth/${endpoint}`, {
-      credentials: 'include',
-      ...options,
-      headers: {
-        'Content-Type': 'application/json',
-        ...options.headers,
-      },
-    })
-  } catch {
-    throw new Error('Cannot connect to server. Start the backend server to sign in.')
-  }
-
-  const data = await response.json().catch(() => ({}))
-  if (!response.ok) {
-    throw new Error(data.message || 'Authentication request failed.')
-  }
-  return data
-}
+import { apiRequest } from './apiClient'
 
 export function loginStudent(credentials) {
-  return authRequest('login', {
+  return apiRequest('/auth/login', {
     method: 'POST',
-    body: JSON.stringify(credentials),
+    body: credentials,
+    fallbackError: 'Login failed.',
+    skipAuthReset: true,
   })
 }
 
 export function registerStudent(details) {
-  return authRequest('register', {
+  return apiRequest('/auth/register', {
     method: 'POST',
-    body: JSON.stringify(details),
+    body: details,
+    fallbackError: 'Registration failed.',
+    skipAuthReset: true,
   })
 }
 
 export function logoutStudent(token) {
-  const headers = token ? { Authorization: `Bearer ${token}` } : {}
-  return authRequest('logout', { method: 'POST', headers })
+  return apiRequest('/auth/logout', {
+    method: 'POST',
+    token,
+    fallbackError: 'Logout failed.',
+    skipAuthReset: true,
+  })
 }
 
 export function getCurrentStudent(token) {
-  const headers = token ? { Authorization: `Bearer ${token}` } : {}
-  return authRequest('me', { method: 'GET', headers })
+  return apiRequest('/auth/me', {
+    token,
+    fallbackError: 'Session check failed.',
+  })
 }

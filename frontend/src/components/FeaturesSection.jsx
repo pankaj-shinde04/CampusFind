@@ -8,8 +8,8 @@ const FEATURES = [
     description: 'Compare item photos, color, type, campus spot, and date.',
   },
   {
-    title: '2-Hour Private Chat',
-    description: 'No phone numbers shared. Chat unlocks on mutual accept and clears in 2 hours.',
+    title: 'Private Match Chat',
+    description: 'No phone numbers shared. Chat unlocks only after both students accept.',
   },
   {
     title: 'Safe QR Return',

@@ -3,6 +3,8 @@ import express from 'express'
 import multer from 'multer'
 import path from 'node:path'
 import authRoutes from './routes/authRoutes.js'
+import chatRoutes from './routes/chatRoutes.js'
+import handoverRoutes from './routes/handoverRoutes.js'
 import itemRoutes from './routes/itemRoutes.js'
 import matchRoutes from './routes/matchRoutes.js'
 import notificationRoutes from './routes/notificationRoutes.js'
@@ -35,13 +37,19 @@ app.use('/api/auth', authRoutes)
 app.use('/api/items', itemRoutes)
 app.use('/api/matches', matchRoutes)
 app.use('/api/notifications', notificationRoutes)
+app.use('/api/chat', chatRoutes)
+app.use('/api/handover', handoverRoutes)
 
 app.use((req, res) => {
-  res.status(404).json({ message: 'Route not found.' })
+  res.status(404).json({ message: 'API route not found.' })
 })
 
 app.use((err, req, res, next) => {
   void next
+
+  if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+    return res.status(400).json({ message: 'Invalid JSON request body.' })
+  }
 
   if (err instanceof multer.MulterError) {
     const message =
@@ -57,14 +65,21 @@ app.use((err, req, res, next) => {
   }
 
   if (err.name === 'CastError') {
-    return res.status(400).json({ message: 'Invalid item ID.' })
+    return res.status(400).json({ message: 'Invalid ID format.' })
   }
 
   if (err.code === 11000) {
-    return res.status(409).json({ message: 'Account already exists.' })
+    const duplicateMessage = err.keyPattern?.email
+      ? 'An account with this email already exists.'
+      : 'Duplicate record already exists.'
+    return res.status(409).json({ message: duplicateMessage })
   }
 
-  const statusCode = err.statusCode || 500
+  const statusCode = err.statusCode || err.status || 500
+  if (statusCode >= 500) {
+    console.error('[Server Error]', err)
+  }
+
   const message =
     statusCode === 500 && process.env.NODE_ENV === 'production'
       ? 'Internal server error.'
