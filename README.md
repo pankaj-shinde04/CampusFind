@@ -137,5 +137,5 @@ npm run dev
 ---
 
 ## 11. Live Application Link
-- **Status**: Complete locally (ready for deployment)
-- **Live URL**: *To be added upon deployment*
+- **Status**: Deployed
+- **Live URL**: https://campus-find-five-sooty.vercel.app/
