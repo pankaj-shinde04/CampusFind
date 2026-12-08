@@ -2,6 +2,7 @@ import cors from 'cors'
 import express from 'express'
 import multer from 'multer'
 import path from 'node:path'
+import { getAllowedOrigins } from './config/cors.js'
 import authRoutes from './routes/authRoutes.js'
 import chatRoutes from './routes/chatRoutes.js'
 import handoverRoutes from './routes/handoverRoutes.js'
@@ -21,7 +22,7 @@ app.use((req, res, next) => {
 
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    origin: getAllowedOrigins(),
     credentials: true,
   }),
 )

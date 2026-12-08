@@ -3,9 +3,10 @@ import { Link, useParams } from 'react-router-dom'
 import { io } from 'socket.io-client'
 import Navbar from '../components/Navbar'
 import { useAuth } from '../context/useAuth'
+import { resolveSocketUrl } from '../services/apiClient'
 import { fetchChatRoom, sendChatMessage } from '../services/chatService'
 
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:5000'
+const SOCKET_URL = resolveSocketUrl()
 
 export default function ChatPage() {
   const { matchId } = useParams()

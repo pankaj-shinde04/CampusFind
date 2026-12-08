@@ -2,13 +2,14 @@ import { Server } from 'socket.io'
 import Match from '../models/Match.js'
 import User from '../models/User.js'
 import { parseCookieToken, verifyAuthToken } from '../utils/jwt.js'
+import { getAllowedOrigins } from './cors.js'
 
 let ioInstance = null
 
 export function initSocket(httpServer) {
   ioInstance = new Server(httpServer, {
     cors: {
-      origin: process.env.CLIENT_URL || 'http://localhost:5173',
+      origin: getAllowedOrigins(),
       credentials: true,
     },
   })

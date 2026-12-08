@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 import { io } from 'socket.io-client'
 import Navbar from '../components/Navbar'
 import { useAuth } from '../context/useAuth'
+import { resolveSocketUrl } from '../services/apiClient'
 import {
   confirmHandover,
   fetchHandoverStatus,
@@ -11,7 +12,7 @@ import {
   scanHandoverQr,
 } from '../services/handoverService'
 
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:5000'
+const SOCKET_URL = resolveSocketUrl()
 
 function formatMinSec(ms) {
   if (ms <= 0) return '00:00'
